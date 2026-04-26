@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>Программа тренировок</title>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #141414;
+  --bg3: #1c1c1e;
+  --bg4: #242426;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f5f5f7;
+  --text2: #98989f;
+  --text3: #636366;
+  --accent-a: #3b82f6;
+  --accent-b: #34d399;
+  --accent-c: #a78bfa;
+  --accent-warn: #fb923c;
+  --accent-red: #f87171;
+  --nav-h: 72px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f2f7;
+    --bg2: #ffffff;
+    --bg3: #f2f2f7;
+    --bg4: #e5e5ea;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --text: #1c1c1e;
+    --text2: #636366;
+    --text3: #aeaeb2;
+    --accent-a: #1d6fce;
+    --accent-b: #0e7a52;
+    --accent-c: #6d4bc4;
+    --accent-warn: #c2540a;
+    --accent-red: #b91c1c;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+
+/* Top bar */
+.topbar{
+  padding:calc(var(--safe-top) + 14px) 20px 12px;
+  background:var(--bg);
+  border-bottom:0.5px solid var(--border);
+  flex-shrink:0;
+}
+.topbar h1{font-size:17px;font-weight:600;letter-spacing:-0.3px}
+.topbar p{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Scrollable content */
+.content{
+  flex:1;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--nav-h) + var(--safe-bot) + 16px);
+}
+
+/* Bottom nav */
+.nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + var(--safe-bot));
+  padding-bottom:var(--safe-bot);
+  background:rgba(20,20,20,0.92);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-top:0.5px solid var(--border);
+  display:flex;align-items:flex-start;padding-top:8px;
+  z-index:100;
+}
+@media (prefers-color-scheme: light) {
+  .nav{background:rgba(242,242,247,0.92)}
+}
+.nav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:4px 0;cursor:pointer;transition:opacity 0.15s;
+}
+.nav-btn:active{opacity:0.6}
+.nav-icon{
+  width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;transition:all 0.2s;
+}
+.nav-label{font-size:10px;font-weight:500;color:var(--text3);letter-spacing:0.1px}
+.nav-btn.active .nav-label{color:var(--accent-a)}
+.nav-btn.active .nav-icon{background:rgba(59,130,246,0.15)}
+
+/* Panels */
+.panel{display:none;padding:0 16px;padding-top:16px}
+.panel.active{display:block}
+
+/* Cards */
+.card{
+  background:var(--bg2);border:0.5px solid var(--border);
+  border-radius:16px;margin-bottom:10px;overflow:hidden;
+}
+.card-head{
+  padding:10px 14px;
+  font-size:11px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;
+  color:var(--text2);border-bottom:0.5px solid var(--border);
+  background:var(--bg3);
+}
+
+/* Day header pill */
+.day-pill{
+  border-radius:14px;padding:14px 16px;margin-bottom:12px;
+}
+.dp-a{background:rgba(59,130,246,0.12);border:0.5px solid rgba(59,130,246,0.25)}
+.dp-b{background:rgba(52,211,153,0.12);border:0.5px solid rgba(52,211,153,0.25)}
+.dp-c{background:rgba(167,139,250,0.12);border:0.5px solid rgba(167,139,250,0.25)}
+.dp-title{font-size:17px;font-weight:600;margin-bottom:3px}
+.dp-a .dp-title{color:var(--accent-a)}
+.dp-b .dp-title{color:var(--accent-b)}
+.dp-c .dp-title{color:var(--accent-c)}
+.dp-sub{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* Exercise rows */
+.ex-row{
+  padding:12px 14px;border-bottom:0.5px solid var(--border);
+}
+.ex-row:last-child{border-bottom:none}
+.ex-num{font-size:11px;font-weight:600;color:var(--text3);margin-bottom:3px}
+.ex-name{font-size:15px;font-weight:600;letter-spacing:-0.2px;margin-bottom:4px}
+.ex-note{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:8px}
+.ex-meta{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px}
+.tag-sets{background:rgba(59,130,246,0.12);color:var(--accent-a)}
+.tag-rest{background:var(--bg4);color:var(--text2)}
+.tag-wt{background:rgba(167,139,250,0.12);color:var(--accent-c)}
+.tag-warn{background:rgba(251,146,60,0.12);color:var(--accent-warn)}
+
+/* Phase rows in table style */
+.phase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.phase-card{border-radius:12px;padding:11px 10px;text-align:center}
+.ph-1{background:rgba(52,211,153,0.1);border:0.5px solid rgba(52,211,153,0.2)}
+.ph-2{background:rgba(59,130,246,0.1);border:0.5px solid rgba(59,130,246,0.2)}
+.ph-3{background:rgba(167,139,250,0.1);border:0.5px solid rgba(167,139,250,0.2)}
+.ph-weeks{font-size:10px;font-weight:600;letter-spacing:0.3px;margin-bottom:4px}
+.ph-1 .ph-weeks{color:var(--accent-b)}
+.ph-2 .ph-weeks{color:var(--accent-a)}
+.ph-3 .ph-weeks{color:var(--accent-c)}
+.ph-name{font-size:12px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.ph-detail{font-size:11px;color:var(--text2);line-height:1.5}
+
+/* Info/warn blocks */
+.info-block{
+  border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.6;
+}
+.ib-blue{background:rgba(59,130,246,0.08);border:0.5px solid rgba(59,130,246,0.2);color:var(--text)}
+.ib-green{background:rgba(52,211,153,0.08);border:0.5px solid rgba(52,211,153,0.2);color:var(--text)}
+.ib-amber{background:rgba(251,146,60,0.08);border:0.5px solid rgba(251,146,60,0.2);color:var(--text)}
+.ib-red{background:rgba(248,113,113,0.08);border:0.5px solid rgba(248,113,113,0.2);color:var(--text)}
+.ib-title{font-size:12px;font-weight:700;letter-spacing:0.2px;margin-bottom:5px}
+.ib-blue .ib-title{color:var(--accent-a)}
+.ib-green .ib-title{color:var(--accent-b)}
+.ib-amber .ib-title{color:var(--accent-warn)}
+.ib-red .ib-title{color:var(--accent-red)}
+
+/* Schedule */
+.sched-toggle{display:flex;background:var(--bg3);border-radius:10px;padding:2px;margin-bottom:14px}
+.sched-tab{flex:1;text-align:center;padding:7px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all 0.2s}
+.sched-tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+.sched-week{margin-bottom:16px}
+.sched-label{font-size:11px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;padding-left:2px}
+.sched-day-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sday-name{font-size:12px;color:var(--text2);width:36px;flex-shrink:0;font-weight:500}
+.sday-pill{flex:1;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:500}
+.sp-a{background:rgba(59,130,246,0.12);color:var(--accent-a)}
+.sp-b{background:rgba(52,211,153,0.12);color:var(--accent-b)}
+.sp-c{background:rgba(167,139,250,0.12);color:var(--accent-c)}
+.sp-rest{background:var(--bg3);color:var(--text3)}
+
+/* Replacement table */
+.replace-row{padding:12px 14px;border-bottom:0.5px solid var(--border)}
+.replace-row:last-child{border-bottom:none}
+.replace-out{font-size:13px;color:var(--accent-red);margin-bottom:4px;font-weight:500}
+.replace-in{font-size:13px;color:var(--accent-b);font-weight:500}
+.replace-arrow{font-size:11px;color:var(--text3);margin-bottom:2px}
+
+/* Section title */
+.sec-title{font-size:13px;font-weight:700;letter-spacing:0.3px;text-transform:uppercase;color:var(--text2);margin:18px 0 10px;padding-left:2px}
+
+/* Tip list */
+ul.tip-list{list-style:none;padding:0}
+ul.tip-list li{font-size:14px;line-height:1.6;color:var(--text);padding:10px 14px;border-bottom:0.5px solid var(--border);display:flex;gap:10px;align-items:flex-start}
+ul.tip-list li:last-child{border-bottom:none}
+ul.tip-list li::before{content:'—';color:var(--text3);flex-shrink:0;margin-top:1px}
+
+/* Warmup collapsible */
+.warmup-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;cursor:pointer;
+  background:rgba(52,211,153,0.06);border-top:0.5px solid var(--border);
+}
+.warmup-toggle span{font-size:13px;color:var(--accent-b);font-weight:500}
+.warmup-toggle .arrow{font-size:11px;color:var(--text3);transition:transform 0.2s}
+.warmup-toggle.open .arrow{transform:rotate(180deg)}
+.warmup-body{display:none;padding:10px 14px;font-size:13px;color:var(--text2);line-height:1.7;background:rgba(52,211,153,0.04);border-top:0.5px solid var(--border)}
+.warmup-body.open{display:block}
+
+/* Cooldown collapsible */
+.cooldown-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;cursor:pointer;
+  background:rgba(167,139,250,0.06);border-top:0.5px solid var(--border);
+}
+.cooldown-toggle span{font-size:13px;color:var(--accent-c);font-weight:500}
+.cooldown-toggle .arrow{font-size:11px;color:var(--text3);transition:transform 0.2s}
+.cooldown-toggle.open .arrow{transform:rotate(180deg)}
+.cooldown-body{display:none;padding:10px 14px;font-size:13px;color:var(--text2);line-height:1.7;background:rgba(167,139,250,0.04);border-top:0.5px solid var(--border)}
+.cooldown-body.open{display:block}
+
+/* Phase badge in ex row */
+.phase-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ptag{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+.ptag-1{background:rgba(52,211,153,0.12);color:var(--accent-b)}
+.ptag-2{background:rgba(59,130,246,0.12);color:var(--accent-a)}
+.ptag-3{background:rgba(167,139,250,0.12);color:var(--accent-c)}
+
+.prog-table{width:100%;border-collapse:collapse}
+.prog-table th{font-size:11px;font-weight:600;color:var(--text2);text-align:left;padding:8px 14px;border-bottom:0.5px solid var(--border);background:var(--bg3)}
+.prog-table td{font-size:13px;color:var(--text);padding:10px 14px;border-bottom:0.5px solid var(--border);vertical-align:top;line-height:1.5}
+.prog-table tr:last-child td{border-bottom:none}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Программа гипертрофии</h1>
+  <p>Full Body · 2–3 дня / нед · Защита L5-S1 · 12 недель</p>
+</div>
+
+<div class="content">
+
+<!-- OVERVIEW -->
+<div class="panel active" id="p-overview">
+  <div class="sec-title">Профиль</div>
+  <div class="card">
+    <div class="card-head">Атлет</div>
+    <table class="prog-table">
+      <tr><td style="color:var(--text2);width:50%">Возраст / рост / вес</td><td>37 лет · 178 см · 67 кг</td></tr>
+      <tr><td style="color:var(--text2)">Цель</td><td>75 кг · гипертрофия</td></tr>
+      <tr><td style="color:var(--text2)">Стаж</td><td>8 лет, перерыв 2 года</td></tr>
+      <tr><td style="color:var(--text2)">Ограничение</td><td>Протрузия L5-S1 · 4 мм</td></tr>
+      <tr><td style="color:var(--text2)">Частота</td><td>2–3 тренировки / нед.</td></tr>
+      <tr><td style="color:var(--text2)">Сплит</td><td>Full Body A / B / C</td></tr>
+    </table>
+  </div>
+
+  <div class="sec-title">Фазы — 12 недель</div>
+  <div class="phase-grid">
+    <div class="phase-card ph-1">
+      <div class="ph-weeks">НЕД. 1–4</div>
+      <div class="ph-name">Адаптация</div>
+      <div class="ph-detail">3×12–15<br>РПЕ 6–7<br>50–60% ПМ</div>
+    </div>
+    <div class="phase-card ph-2">
+      <div class="ph-weeks">НЕД. 5–8</div>
+      <div class="ph-name">Накопление</div>
+      <div class="ph-detail">3–4×10–12<br>РПЕ 7–8<br>65–72% ПМ</div>
+    </div>
+    <div class="phase-card ph-3">
+      <div class="ph-weeks">НЕД. 9–12</div>
+      <div class="ph-name">Интенсиф.</div>
+      <div class="ph-detail">4×8–10<br>РПЕ 8–9<br>72–80% ПМ</div>
+    </div>
+  </div>
+
+  <div class="sec-title">Принципы каждой тренировки</div>
+  <div class="card">
+    <ul class="tip-list">
+      <li>1 движение на ноги без осевой нагрузки</li>
+      <li>1 горизонтальный жим (грудь + передние дельты)</li>
+      <li>1–2 тяговых движения для спины</li>
+      <li>1–2 изолирующих на приоритетные группы</li>
+      <li>1 упражнение кор — каждую сессию</li>
+      <li>Длительность: 55–70 минут</li>
+    </ul>
+  </div>
+
+  <div class="sec-title">Прогрессия — двойная</div>
+  <div class="info-block ib-blue">
+    <div class="ib-title">Как прогрессировать</div>
+    Сначала добейся верхней границы повторений во всех подходах — затем добавляй вес. Пример: цель 3×12. Результат 12/12/10 → вес не меняешь. 12/12/12 дважды подряд → +2.5–5 кг.
+  </div>
+
+  <div class="card">
+    <div class="card-head">Дедлоад (разгрузочная неделя)</div>
+    <ul class="tip-list">
+      <li>Неделя 4 — вес –15–20%, убрать 1 подход</li>
+      <li>Неделя 8 — аналогично или заменить лёгким кардио</li>
+      <li>Неделя 12 — дедлоад + переоценка программы</li>
+    </ul>
+  </div>
+</div>
+
+<!-- DAY A -->
+<div class="panel" id="p-dayA">
+  <div class="day-pill dp-a">
+    <div class="dp-title">День A — Full Body · Жим</div>
+    <div class="dp-sub">Грудь · Дельты · Трицепс · Квадрицепсы · Ягодицы · Кор</div>
+  </div>
+
+  <div class="card">
+    <div class="warmup-toggle" onclick="toggleSection(this)">
+      <span>🔥 Разминка (8–10 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="warmup-body">
+      5 мин велосипед / эллипс<br>
+      Вращения плечами 2×15<br>
+      Разведения с резиновой лентой 2×15<br>
+      Ягодичный мост на полу 2×15<br>
+      Кошка-корова 10 повторений<br>
+      Активация кора: вакуум живота 5×10 сек
+    </div>
+
+    <div class="card-head" style="border-top:0.5px solid var(--border)">Ноги — без осевой нагрузки</div>
+    <div class="ex-row">
+      <div class="ex-num">01</div>
+      <div class="ex-name">Жим ногами в тренажёре (45°)</div>
+      <div class="ex-note">Стопы на ширине плеч, поясница прижата к спинке тренажёра, диапазон до 90° в колене. Не замыкать колени в верхней точке.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×15</span>
+        <span class="tag tag-sets">Ф2: 4×12</span>
+        <span class="tag tag-sets">Ф3: 4×10</span>
+        <span class="tag tag-rest">Отдых: 120 сек</span>
+        <span class="tag tag-wt">Ф1: 60–65% ПМ → Ф3: 72–78%</span>
+      </div>
+    </div>
+
+    <div class="card-head">Жимовые движения</div>
+    <div class="ex-row">
+      <div class="ex-num">02</div>
+      <div class="ex-name">Жим штанги лёжа горизонтально</div>
+      <div class="ex-note">Лопатки сведены и прижаты к скамье, ягодицы не отрывать. Хват шире плеч. При дискомфорте — заменить жимом гантелей.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 4×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 120 сек</span>
+        <span class="tag tag-wt">Ф1: 55–60% → Ф3: 70–75%</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">03</div>
+      <div class="ex-name">Жим гантелей сидя с опорой (дельты)</div>
+      <div class="ex-note">Спинка 80–85°, нейтральный хват в нижней точке. Предпочтительнее армейского жима стоя — нет риска гиперэкстензии поясницы.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 3×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+        <span class="tag tag-wt">55–60% ПМ в Ф1</span>
+      </div>
+    </div>
+
+    <div class="card-head">Тяга для спины</div>
+    <div class="ex-row">
+      <div class="ex-num">04</div>
+      <div class="ex-name">Тяга вертикального блока к груди (широкий хват)</div>
+      <div class="ex-note">Грудь слегка вперёд, лопатки вниз-назад перед началом. Полная амплитуда — в верхней точке не отпускать лопатки.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 4×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+      </div>
+    </div>
+
+    <div class="card-head">Изоляция + кор</div>
+    <div class="ex-row">
+      <div class="ex-num">05</div>
+      <div class="ex-name">Разводки гантелей лёжа (флай)</div>
+      <div class="ex-note">Лёгкий изгиб локтя, не опускать ниже уровня груди — защита ротаторной манжеты.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×14</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+        <span class="tag tag-warn">РПЕ 6–7</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">06</div>
+      <div class="ex-name">Разгибание на трицепс на блоке (канат)</div>
+      <div class="ex-note">Локти прижаты к корпусу, полная амплитуда разгибания.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×15</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">07</div>
+      <div class="ex-name">Планка на предплечьях</div>
+      <div class="ex-note">Нейтральный позвоночник, не проваливать поясницу, дышать ровно. 30–45 сек × 3 серии.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×30–45 сек</span>
+        <span class="tag tag-rest">Отдых: 45 сек</span>
+      </div>
+    </div>
+
+    <div class="cooldown-toggle" onclick="toggleSection(this)">
+      <span>🧘 Заминка (5–7 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="cooldown-body">
+      Растяжка груди в дверном проёме — 2×30 сек<br>
+      МФР грудного отдела роллом — 90 сек<br>
+      Растяжка квадрицепса стоя — 2×30 сек<br>
+      Вис на перекладине — 2×20 сек (декомпрессия L5-S1)
+    </div>
+  </div>
+</div>
+
+<!-- DAY B -->
+<div class="panel" id="p-dayB">
+  <div class="day-pill dp-b">
+    <div class="dp-title">День B — Full Body · Тяга</div>
+    <div class="dp-sub">Широчайшие · Ромбовидные · Задние дельты · Бицепсы · Бицепс бедра · Ягодицы · Кор</div>
+  </div>
+
+  <div class="card">
+    <div class="warmup-toggle" onclick="toggleSection(this)">
+      <span>🔥 Разминка (8–10 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="warmup-body">
+      5 мин кардио (велосипед / эллипс)<br>
+      Тяга резиновой ленты к лицу 2×15<br>
+      Ягодичный мост лёжа 2×15<br>
+      Кошка-корова 10 повторений<br>
+      Боковые шаги с мини-лентой 2×12 в сторону
+    </div>
+
+    <div class="card-head" style="border-top:0.5px solid var(--border)">Задняя цепь — без классической становой</div>
+    <div class="ex-row">
+      <div class="ex-num">01</div>
+      <div class="ex-name">Румынская тяга с гантелями</div>
+      <div class="ex-note">Ноги почти прямые, таз уходит назад, спина строго нейтральная. Вес: Ф1 — 2×14–16 кг, Ф2 — 2×18–24 кг, Ф3 — 2×24–32 кг. Не округлять поясницу!</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 4×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 120 сек</span>
+        <span class="tag tag-warn">Контроль нейтрального позвоночника!</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">02</div>
+      <div class="ex-name">Сгибание ног лёжа в тренажёре</div>
+      <div class="ex-note">Бицепс бедра изолированно. Темп 2-0-2, бёдра прижаты к подушке тренажёра на всём диапазоне.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×15</span>
+        <span class="tag tag-sets">Ф2: 3×12</span>
+        <span class="tag tag-sets">Ф3: 4×10</span>
+        <span class="tag tag-rest">Отдых: 75 сек</span>
+      </div>
+    </div>
+
+    <div class="card-head">Тяговые движения — спина</div>
+    <div class="ex-row">
+      <div class="ex-num">03</div>
+      <div class="ex-name">Тяга горизонтального блока сидя (нейтральный хват)</div>
+      <div class="ex-note">Тяни к нижним рёбрам. Корпус вертикально — не раскачиваться. Лопатки сводить в конечной точке.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 4×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">04</div>
+      <div class="ex-name">Тяга гантели одной рукой с упором в скамью</div>
+      <div class="ex-note">Колено и рука на скамье. Максимальная амплитуда — лопатка полностью уходит вперёд в нижней точке. Не ротировать таз.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12/руку</span>
+        <span class="tag tag-sets">Ф2: 3×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 75 сек</span>
+      </div>
+    </div>
+
+    <div class="card-head">Изоляция + кор</div>
+    <div class="ex-row">
+      <div class="ex-num">05</div>
+      <div class="ex-name">Сгибание рук с гантелями (бицепс)</div>
+      <div class="ex-note">Локти зафиксированы вдоль корпуса, не раскачивать корпус. Темп 2-0-2.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×12</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">06</div>
+      <div class="ex-name">Обратные разводки в тренажёре «бабочка»</div>
+      <div class="ex-note">Задние дельты. Руки на уровне плеч. Медленный темп, не использовать инерцию.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×15</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">07</div>
+      <div class="ex-name">Боковая планка</div>
+      <div class="ex-note">По 30–40 сек на каждую сторону. Квадратное положение таза, бёдра не провисают.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×30–40 сек / сторону</span>
+        <span class="tag tag-rest">Отдых: 45 сек</span>
+      </div>
+    </div>
+
+    <div class="cooldown-toggle" onclick="toggleSection(this)">
+      <span>🧘 Заминка (5–7 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="cooldown-body">
+      Растяжка широчайших у стойки — 2×30 сек на сторону<br>
+      Растяжка бицепса бедра сидя — 2×40 сек<br>
+      Поза голубя — 2×40 сек на сторону<br>
+      Вис на перекладине — 3×20 сек (декомпрессия)
+    </div>
+  </div>
+</div>
+
+<!-- DAY C -->
+<div class="panel" id="p-dayC">
+  <div class="day-pill dp-c">
+    <div class="dp-title">День C — Full Body · Ноги + Плечи</div>
+    <div class="dp-sub">Квадрицепсы · Ягодицы · Дельты · Грудь · Спина · Икры · Кор</div>
+  </div>
+  <div class="info-block ib-blue" style="margin-bottom:12px">
+    <div class="ib-title">Только при 3 тренировках в неделю</div>
+    При режиме 2 дня/нед. — используй только дни A и B в чередовании.
+  </div>
+
+  <div class="card">
+    <div class="warmup-toggle" onclick="toggleSection(this)">
+      <span>🔥 Разминка (8–10 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="warmup-body">
+      5 мин эллипс<br>
+      Ягодичный мост лёжа 2×15<br>
+      Разведение коленей с мини-лентой лёжа 2×15<br>
+      Отжимания от скамьи (лёгкие) 2×10<br>
+      Вращение плечами 2×15
+    </div>
+
+    <div class="card-head" style="border-top:0.5px solid var(--border)">Ноги — унилатеральная нагрузка</div>
+    <div class="ex-row">
+      <div class="ex-num">01</div>
+      <div class="ex-name">Болгарский сплит-присед с гантелями</div>
+      <div class="ex-note">Задняя нога на скамье, гантели в руках — нет осевой нагрузки на позвоночник. Колено передней ноги не выходит далеко за носок. Туловище вертикально для акцента на ягодицы.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12/ногу</span>
+        <span class="tag tag-sets">Ф2: 3×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+        <span class="tag tag-wt">Ф1: 10–16 кг / Ф3: 20–28 кг</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">02</div>
+      <div class="ex-name">Ягодичный мост со штангой (Hip thrust)</div>
+      <div class="ex-note">Спина на скамье, штанга через мягкую прокладку. В верхней точке — нейтральный позвоночник, не перегибать поясницу. Максимальное сокращение ягодиц.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×15</span>
+        <span class="tag tag-sets">Ф2: 3×12</span>
+        <span class="tag tag-sets">Ф3: 4×10</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+        <span class="tag tag-wt">Ф1: 40–60 кг / Ф3: 70–90 кг</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">03</div>
+      <div class="ex-name">Подъём на носки стоя (икры)</div>
+      <div class="ex-note">Полная амплитуда, пауза в верхней точке 1 сек. На ступеньке или специальном тренажёре.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3–4×15–20</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+
+    <div class="card-head">Верх — жим и тяга (сниженный объём)</div>
+    <div class="ex-row">
+      <div class="ex-num">04</div>
+      <div class="ex-name">Жим гантелей на наклонной скамье (30°)</div>
+      <div class="ex-note">Верхняя грудь + передние дельты. Вариация угла по сравнению с днём A — другой акцент на грудь.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×12</span>
+        <span class="tag tag-sets">Ф2: 3×10</span>
+        <span class="tag tag-sets">Ф3: 4×8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">05</div>
+      <div class="ex-name">Подтягивания с резиной / тяга блока широким хватом</div>
+      <div class="ex-note">Вертикальная тяга. Если подтягивания без помощи получаются 3×max — убирай резину постепенно.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">Ф1: 3×10</span>
+        <span class="tag tag-sets">Ф2: 3×8</span>
+        <span class="tag tag-sets">Ф3: 4×6–8</span>
+        <span class="tag tag-rest">Отдых: 90 сек</span>
+      </div>
+    </div>
+
+    <div class="card-head">Изоляция дельт + кор</div>
+    <div class="ex-row">
+      <div class="ex-num">06</div>
+      <div class="ex-name">Разводки в стороны стоя (средняя дельта)</div>
+      <div class="ex-note">Лёгкий вес, лёгкий изгиб в локте, пинизировать в верхней точке. Не поднимать выше уровня плеч.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×15</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+    <div class="ex-row">
+      <div class="ex-num">07</div>
+      <div class="ex-name">Ролик ab wheel из упора на коленях</div>
+      <div class="ex-note">Только из положения на коленях — не допускать прогиба поясницы. Подъём ног в висе — альтернатива.</div>
+      <div class="ex-meta">
+        <span class="tag tag-sets">3×10</span>
+        <span class="tag tag-rest">Отдых: 60 сек</span>
+      </div>
+    </div>
+
+    <div class="cooldown-toggle" onclick="toggleSection(this)">
+      <span>🧘 Заминка (5–7 мин)</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="cooldown-body">
+      Растяжка квадрицепса стоя — 2×30 сек<br>
+      Поза голубя — 2×40 сек на сторону<br>
+      Растяжка груди в дверном проёме — 2×30 сек<br>
+      Вис на перекладине — 3×20 сек<br>
+      МФР бедра роллом — 2 мин
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="panel" id="p-sched">
+  <div class="sec-title">Режим тренировок</div>
+  <div class="sched-toggle">
+    <div class="sched-tab active" onclick="switchSched(2,this)">2 дня / нед.</div>
+    <div class="sched-tab" onclick="switchSched(3,this)">3 дня / нед.</div>
+  </div>
+
+  <div id="s2">
+    <div class="info-block ib-blue">
+      <div class="ib-title">Рекомендованные дни</div>
+      Понедельник и Четверг (или Вт + Пт). Минимум 2 дня отдыха между тренировками. Используются только дни A и B.
+    </div>
+    <div class="sched-week">
+      <div class="sched-label">Неделя 1</div>
+      <div class="sched-day-row"><div class="sday-name">Пн</div><div class="sday-pill sp-a">День A — Full Body · Жим + Квадрицепс</div></div>
+      <div class="sched-day-row"><div class="sday-name">Вт</div><div class="sday-pill sp-rest">Отдых / лёгкая прогулка</div></div>
+      <div class="sched-day-row"><div class="sday-name">Ср</div><div class="sday-pill sp-rest">Отдых</div></div>
+      <div class="sched-day-row"><div class="sday-name">Чт</div><div class="sday-pill sp-b">День B — Full Body · Тяга + Бицепс бедра</div></div>
+      <div class="sched-day-row"><div class="sday-name">Пт–Вс</div><div class="sday-pill sp-rest">Отдых</div></div>
+    </div>
+    <div class="sched-week">
+      <div class="sched-label">Неделя 2</div>
+      <div class="sched-day-row"><div class="sday-name">Пн</div><div class="sday-pill sp-b">День B — Full Body · Тяга + Бицепс бедра</div></div>
+      <div class="sched-day-row"><div class="sday-name">Чт</div><div class="sday-pill sp-a">День A — Full Body · Жим + Квадрицепс</div></div>
+    </div>
+    <div class="info-block ib-amber">
+      <div class="ib-title">При 2 днях</div>
+      Прогрессия чуть медленнее — компенсируй качеством выполнения и неспешным увеличением веса по двойной прогрессии. Достаточно для набора массы при правильном питании и сне.
+    </div>
+  </div>
+
+  <div id="s3" style="display:none">
+    <div class="info-block ib-blue">
+      <div class="ib-title">Рекомендованные дни</div>
+      Пн / Ср / Пт — минимум 1 день отдыха между тренировками. Все три дня в ротации.
+    </div>
+    <div class="sched-week">
+      <div class="sched-label">Неделя 1</div>
+      <div class="sched-day-row"><div class="sday-name">Пн</div><div class="sday-pill sp-a">День A — Full Body · Жим + Квадрицепс</div></div>
+      <div class="sched-day-row"><div class="sday-name">Вт</div><div class="sday-pill sp-rest">Отдых</div></div>
+      <div class="sched-day-row"><div class="sday-name">Ср</div><div class="sday-pill sp-b">День B — Full Body · Тяга + Бицепс бедра</div></div>
+      <div class="sched-day-row"><div class="sday-name">Чт</div><div class="sday-pill sp-rest">Отдых</div></div>
+      <div class="sched-day-row"><div class="sday-name">Пт</div><div class="sday-pill sp-c">День C — Full Body · Ноги акцент + Плечи</div></div>
+      <div class="sched-day-row"><div class="sday-name">Сб–Вс</div><div class="sday-pill sp-rest">Отдых</div></div>
+    </div>
+    <div class="sched-week">
+      <div class="sched-label">Неделя 2 (сдвиг стартового дня)</div>
+      <div class="sched-day-row"><div class="sday-name">Пн</div><div class="sday-pill sp-b">День B</div></div>
+      <div class="sched-day-row"><div class="sday-name">Ср</div><div class="sday-pill sp-c">День C</div></div>
+      <div class="sched-day-row"><div class="sday-name">Пт</div><div class="sday-pill sp-a">День A</div></div>
+    </div>
+    <div class="info-block ib-green">
+      <div class="ib-title">3 дня — оптимум</div>
+      Каждая мышечная группа получает 3 стимула в неделю. Чередование недель гарантирует, что каждый день не выпадает всегда на один и тот же день недели.
+    </div>
+  </div>
+</div>
+
+<!-- SAFETY -->
+<div class="panel" id="p-safety">
+  <div class="sec-title">Исключённые упражнения и замены</div>
+  <div class="card">
+    <div class="replace-row">
+      <div class="replace-out">✕ Приседания со штангой на спине &gt;70 кг</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Жим ногами · Болгарский сплит-присед · Гак-присед</div>
+    </div>
+    <div class="replace-row">
+      <div class="replace-out">✕ Классическая становая тяга с большим весом</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Румынская тяга с гантелями · Cable pull-through</div>
+    </div>
+    <div class="replace-row">
+      <div class="replace-out">✕ Армейский жим стоя с большим весом</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Жим гантелей сидя с опорой на спинку</div>
+    </div>
+    <div class="replace-row">
+      <div class="replace-out">✕ Скручивания с отягощением / ротации</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Планка · Боковая планка · Ролик из коленей</div>
+    </div>
+    <div class="replace-row">
+      <div class="replace-out">✕ Тяга штанги в наклоне с большим весом</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Тяга горизонтального блока · Тяга гантели с упором</div>
+    </div>
+    <div class="replace-row">
+      <div class="replace-out">✕ Гиперэкстензии с большим весом</div>
+      <div class="replace-arrow">↓ заменить на</div>
+      <div class="replace-in">✓ Гиперэкстензия с собственным весом</div>
+    </div>
+  </div>
+
+  <div class="sec-title">Каждую тренировку</div>
+  <div class="card">
+    <ul class="tip-list">
+      <li>Активация кора перед каждым подходом — лёгкое напряжение живота</li>
+      <li>Вис на перекладине 3×20 сек в конце — декомпрессия L5-S1</li>
+      <li>При дискомфорте в пояснице — переходи на более лёгкую версию упражнения, не терпи</li>
+      <li>Атлетический пояс — только в рабочих подходах Фазы 3, не постоянно</li>
+    </ul>
+  </div>
+
+  <div class="sec-title">Снизить нагрузку при</div>
+  <div class="info-block ib-amber">
+    <div class="ib-title">Сигналы усталости</div>
+    Скованность поясницы после тренировки &gt;24 ч · ухудшение техники под нагрузкой · нарушение сна, раздражительность (перетренированность)
+  </div>
+
+  <div class="sec-title">Обратиться к врачу / неврологу при</div>
+  <div class="info-block ib-red">
+    <div class="ib-title">Стоп-сигналы — немедленно прекратить</div>
+    Прострел в ягодицу, бедро, икру или стопу · онемение или покалывание в ноге · острая боль при нейтральном позвоночнике · потеря чувствительности в промежности или нарушение мочеиспускания (экстренный случай)
+  </div>
+</div>
+
+</div><!-- end content -->
+
+<!-- Bottom nav -->
+<div class="nav">
+  <div class="nav-btn active" onclick="switchPanel('overview',this)">
+    <div class="nav-icon">📋</div>
+    <div class="nav-label">Обзор</div>
+  </div>
+  <div class="nav-btn" onclick="switchPanel('dayA',this)">
+    <div class="nav-icon" style="background:rgba(59,130,246,0.12);font-size:13px;font-weight:700;color:var(--accent-a)">A</div>
+    <div class="nav-label">День A</div>
+  </div>
+  <div class="nav-btn" onclick="switchPanel('dayB',this)">
+    <div class="nav-icon" style="background:rgba(52,211,153,0.12);font-size:13px;font-weight:700;color:var(--accent-b)">B</div>
+    <div class="nav-label">День B</div>
+  </div>
+  <div class="nav-btn" onclick="switchPanel('dayC',this)">
+    <div class="nav-icon" style="background:rgba(167,139,250,0.12);font-size:13px;font-weight:700;color:var(--accent-c)">C</div>
+    <div class="nav-label">День C</div>
+  </div>
+  <div class="nav-btn" onclick="switchPanel('sched',this)">
+    <div class="nav-icon">📅</div>
+    <div class="nav-label">График</div>
+  </div>
+  <div class="nav-btn" onclick="switchPanel('safety',this)">
+    <div class="nav-icon">⚕️</div>
+    <div class="nav-label">Безопасность</div>
+  </div>
+</div>
+
+<script>
+function switchPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-' + id).classList.add('active');
+  btn.classList.add('active');
+  document.querySelector('.content').scrollTop = 0;
+}
+function toggleSection(el) {
+  el.classList.toggle('open');
+  const body = el.nextElementSibling;
+  body.classList.toggle('open');
+}
+function switchSched(n, btn) {
+  document.querySelectorAll('.sched-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('s2').style.display = n === 2 ? 'block' : 'none';
+  document.getElementById('s3').style.display = n === 3 ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
